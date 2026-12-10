@@ -1,0 +1,41 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: shipment-service
+          uri: lb://shipment-service
+          predicates:
+            - Path=/shipment-service/**
+          filters:
+            - StripPrefix=1
+        - id: warehouse-service
+          uri: lb://warehouse-service
+          predicates:
+            - Path=/warehouse-service/**
+          filters:
+            - StripPrefix=1
+        - id: tracking-service
+          uri: lb://tracking-service
+          predicates:
+            - Path=/tracking-service/**
+          filters:
+            - StripPrefix=1
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/user-service/**
+          filters:
+            - StripPrefix=1
+
+jwt:
+  secret: ${JWT_SECRET}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka/

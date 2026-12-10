@@ -1,0 +1,121 @@
+package com.api_gateway.security;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.server.reactive.ServerHttpResponse;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/auth")
+public class AuthController {
+
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Autowired
+    private WebClient.Builder webClientBuilder;
+
+    // Checks the password with user-service, then puts a signed token (with the role) in an HttpOnly cookie.
+    @PostMapping("/login")
+    public Mono<ResponseEntity<Map<String, String>>> login(@RequestBody LoginRequest loginRequest,
+                                                           ServerHttpResponse response) {
+        Map<String, String> credentials = Map.of(
+                "username", loginRequest.getUsername() == null ? "" : loginRequest.getUsername(),
+                "password", loginRequest.getPassword() == null ? "" : loginRequest.getPassword());
+
+        return webClientBuilder.build()
+                .post()
+                .uri("http://user-service/users/verify")
+                .bodyValue(credentials)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                .map(user -> {
+                    String username = String.valueOf(user.get("username"));
+                    String role = String.valueOf(user.get("role"));
+                    response.addCookie(tokenCookie(jwtUtil.generateToken(username, role), 10 * 60 * 60));
+                    return ResponseEntity.ok(Map.of("username", username, "role", role));
+                })
+                .onErrorResume(WebClientResponseException.Unauthorized.class,
+                        e -> Mono.just(ResponseEntity.status(401)
+                                .body(Map.of("message", "Invalid username or password"))))
+                .onErrorResume(e -> Mono.just(ResponseEntity.status(503)
+                        .body(Map.of("message", "Login service is unavailable. Try again shortly."))));
+    }
+
+    // Customers sign themselves up. user-service always makes them CUSTOMER, never staff.
+    @PostMapping("/register")
+    public Mono<ResponseEntity<Object>> register(@RequestBody Map<String, String> body) {
+        return webClientBuilder.build()
+                .post()
+                .uri("http://user-service/users/register")
+                .bodyValue(body)
+                .exchangeToMono(res -> res
+                        .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                        .defaultIfEmpty(Map.of())
+                        .map(b -> ResponseEntity.status(res.statusCode()).body((Object) b)))
+                .onErrorResume(e -> Mono.just(ResponseEntity.status(503)
+                        .body((Object) Map.of("message", "Registration is unavailable. Try again shortly."))));
+    }
+
+    // Tells the frontend who is signed in and with which role (the cookie itself is HttpOnly).
+    @GetMapping("/me")
+    public Mono<ResponseEntity<Map<String, String>>> me(@CookieValue(name = "jwt", required = false) String token) {
+        if (token == null) {
+            return Mono.just(ResponseEntity.status(401).body(Map.of("message", "Not signed in")));
+        }
+        try {
+            Claims claims = jwtUtil.getClaims(token);
+            return Mono.just(ResponseEntity.ok(Map.of(
+                    "username", claims.getSubject(),
+                    "role", jwtUtil.getRole(token))));
+        } catch (JwtException e) {
+            return Mono.just(ResponseEntity.status(401).body(Map.of("message", "Session expired")));
+        }
+    }
+
+    @PostMapping("/logout")
+    public Mono<ResponseEntity<String>> logout(ServerHttpResponse response) {
+        response.addCookie(tokenCookie("", 0));
+        return Mono.just(ResponseEntity.ok("Logged out."));
+    }
+
+    private ResponseCookie tokenCookie(String value, long maxAgeSeconds) {
+        return ResponseCookie.from("jwt", value)
+                .httpOnly(true)
+                .secure(false) // set to true in production with HTTPS
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(maxAgeSeconds)
+                .build();
+    }
+}
+
+class LoginRequest {
+    private String username;
+    private String password;
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+}

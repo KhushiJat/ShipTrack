@@ -1,0 +1,15 @@
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Java build files
+**/target/
+**/.idea/
+
+# Node.js dependencies
+**/node_modules/
+
+# Logs
+*.log
