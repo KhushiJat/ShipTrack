@@ -12,6 +12,18 @@ FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
+RUN apk add --no-cache ca-certificates
+
+# Copy Aiven CA certificate
+COPY certs/ca.pem /tmp/ca.pem
+
+# Import certificate into Java trust store
+RUN keytool -importcert -noprompt \
+    -alias aiven-kafka-ca \
+    -file /tmp/ca.pem \
+    -keystore "$JAVA_HOME/lib/security/cacerts" \
+    -storepass changeit
+
 COPY --from=build /app/target/*.jar app.jar
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
