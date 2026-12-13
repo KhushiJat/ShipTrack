@@ -1,4 +1,3 @@
-package com.shiptrack.shipment_service;
 
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
@@ -11,8 +10,8 @@ public class KafkaTopicConfig {
     @Bean
     public NewTopic shipmentEventsTopic() {
         return TopicBuilder.name("shipment-events")
-                .partitions(3)
-                .replicas(1)
+                .partitions(2)
+                .replicas(2)
                 .build();
     }
 }
