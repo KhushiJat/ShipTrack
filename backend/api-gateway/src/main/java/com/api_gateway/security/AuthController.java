@@ -4,6 +4,7 @@ package com.api_gateway.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,9 @@ public class AuthController {
     @Autowired
     private WebClient.Builder webClientBuilder;
 
+    @Value("${USER_SERVICE_URL}")
+    private String userServiceUrl;
+
     // Login
     @PostMapping("/login")
     public Mono<ResponseEntity<Map<String, String>>> login(
@@ -40,7 +44,7 @@ public class AuthController {
 
         return webClientBuilder.build()
                 .post()
-                .uri("http://user-service/users/verify")
+                .uri(userServiceUrl + "/users/verify")
                 .bodyValue(credentials)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
@@ -87,7 +91,7 @@ public class AuthController {
 
         return webClientBuilder.build()
                 .post()
-                .uri("http://user-service/users/register")
+                .uri(userServiceUrl + "/users/register")
                 .bodyValue(body)
                 .exchangeToMono(res -> res
                         .bodyToMono(
