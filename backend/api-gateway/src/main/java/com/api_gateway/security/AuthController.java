@@ -6,6 +6,7 @@ import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.server.reactive.ServerHttpResponse;
@@ -45,6 +46,7 @@ public class AuthController {
         return webClientBuilder.build()
                 .post()
                 .uri(userServiceUrl + "/users/verify")
+                .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(credentials)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
@@ -92,6 +94,7 @@ public class AuthController {
         return webClientBuilder.build()
                 .post()
                 .uri(userServiceUrl + "/users/register")
+                .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
                 .exchangeToMono(res -> res
                         .bodyToMono(
