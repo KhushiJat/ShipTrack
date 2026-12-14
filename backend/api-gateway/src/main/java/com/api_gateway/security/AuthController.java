@@ -4,6 +4,7 @@ package com.api_gateway.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
@@ -25,6 +26,7 @@ public class AuthController {
     private JwtUtil jwtUtil;
 
     @Autowired
+    @Qualifier("directWebClientBuilder")
     private WebClient.Builder webClientBuilder;
 
     @Value("${USER_SERVICE_URL}")
