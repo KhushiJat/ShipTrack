@@ -9,28 +9,28 @@ spring:
     gateway:
       routes:
         - id: shipment-service
-          uri: lb://shipment-service
+          uri: https://shiptrack-shipment-service-7jlv.onrender.com
           predicates:
             - Path=/shipment-service/**
           filters:
             - StripPrefix=1
 
         - id: warehouse-service
-          uri: lb://warehouse-service
+          uri: https://shiptrack-warehouse-service.onrender.com
           predicates:
             - Path=/warehouse-service/**
           filters:
             - StripPrefix=1
 
         - id: tracking-service
-          uri: lb://tracking-service
+          uri: https://shiptrack-tracking-service-7hjc.onrender.com
           predicates:
             - Path=/tracking-service/**
           filters:
             - StripPrefix=1
 
         - id: user-service
-          uri: lb://user-service
+          uri: https://shiptrack-user-service-jhw3.onrender.com
           predicates:
             - Path=/user-service/**
           filters:
