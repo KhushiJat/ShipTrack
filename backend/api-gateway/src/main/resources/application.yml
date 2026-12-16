@@ -35,6 +35,10 @@ spring:
 jwt:
   secret: ${JWT_SECRET}
 
+# Sent to every downstream service so they know the request came from this gateway
+internal:
+  secret: ${INTERNAL_SECRET}
+
 eureka:
   client:
     service-url:

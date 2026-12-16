@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -67,6 +68,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     @Autowired
     private JwtUtil jwtUtil;
 
+    // Proves to the downstream services that the request really came through this gateway.
+    @Value("${internal.secret}")
+    private String internalSecret;
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
@@ -120,6 +125,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 .headers(h -> {
                     h.remove("X-User-Name");
                     h.remove("X-User-Role");
+                    h.set("X-Internal-Secret", internalSecret); // replaces anything a client sent
                     if (username != null) h.add("X-User-Name", username);
                     if (role != null) h.add("X-User-Role", role);
                 })

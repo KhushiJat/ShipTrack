@@ -1,170 +1,231 @@
 # ShipTrack | Shipment Tracking & Logistics Platform
 
-**A full-stack, microservices-based shipment management system** built with React and Spring Boot. The project demonstrates REST API development, service decomposition, role-based authorization, event-driven communication with Apache Kafka, persistence, caching, and containerized local deployment.
+**ShipTrack** is a full-stack, microservices-based shipment management and tracking platform built with React and Spring Boot. It demonstrates backend engineering concepts including REST API development, microservice architecture, JWT authentication, role-based authorization, asynchronous event-driven communication with Apache Kafka, PostgreSQL persistence, Redis/Valkey caching, and cloud deployment.
 
-> **Project focus:** backend engineering and distributed application design. The frontend provides role-specific workflows so the backend capabilities can be explored end to end.
+**Project focus:** Backend engineering, distributed application design, microservice communication, and end-to-end shipment lifecycle management.
+
+## Live Demo
+
+| Component | Deployment |
+|---|---|
+| Frontend | [ShipTrack Frontend](https://shiptrack-frontend-7vt8.onrender.com) |
+| API Gateway | [API Gateway](https://shiptrack-api-gateway-qqty.onrender.com) |
+| Eureka Server | [Eureka Server](https://shiptrack-eureka-server.onrender.com) |
+| User Service | [User Service](https://shiptrack-user-service-jhw3.onrender.com) |
+| Shipment Service | [Shipment Service](https://shiptrack-shipment-service-7jlv.onrender.com) |
+| Warehouse Service | [Warehouse Service](https://shiptrack-warehouse-service.onrender.com) |
+| Tracking Service | [Tracking Service](https://shiptrack-tracking-service-7hjc.onrender.com) |
+| Notification Service | [Notification Service](https://shiptrack-notification-service-s3tb.onrender.com) |
+
+> Note: Render free services may take time to start after inactivity. External services such as Aiven Valkey must also be running for dependent features to work.
 
 ---
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Screenshots](#screenshots)
-- [Business Workflow](#business-workflow)
-- [System Architecture](#system-architecture)
-- [Key Engineering Decisions](#key-engineering-decisions)
-- [Roles and Access Control](#roles-and-access-control)
-- [Technology Stack](#technology-stack)
-- [Run Locally](#run-locally)
-- [API Overview](#api-overview)
-- [Testing](#testing)
-- [Project Structure](#project-structure)
-- [Engineering Scope and Next Steps](#engineering-scope-and-next-steps)
-- [Author](#author)
+- Overview
+- Screenshots
+- Business Workflow
+- System Architecture
+- Microservices and Responsibilities
+- Key Engineering Decisions
+- Roles and Access Control
+- Technology Stack
+- Cloud Deployment
+- Run Locally
+- API Overview
+- Testing and Verification
+- Notification Service
+- Project Structure
+- Engineering Scope and Future Improvements
+- Author
+
+---
 
 ## Overview
 
-ShipTrack models a parcel's journey from booking to final delivery.
+ShipTrack manages a parcel's journey from booking to final delivery.
 
-A customer creates a shipment and receives a tracking number. Operational users then coordinate pickup, collection, warehouse dispatch, transit, and delivery. A customer can view only their own shipments, while authorized staff can access operational views. A public tracking page lets anyone check shipment progress using a tracking number without signing in.
+A customer creates a shipment and receives a unique tracking number. Operational users coordinate pickup, collection, warehouse dispatch, transit, and delivery. Customers can view their own shipments, while authorized staff can access operational information. A public tracking feature allows anyone to check shipment progress using a tracking number without signing in.
 
-The application is implemented as a set of Spring Boot services behind a Spring Cloud Gateway. Services communicate through REST APIs for synchronous operations and Apache Kafka events for asynchronous shipment updates.
+The application uses independently deployable Spring Boot microservices behind a Spring Cloud API Gateway.
+
+The services communicate through:
+
+- **REST APIs** for synchronous operations.
+- **Apache Kafka** for asynchronous shipment and warehouse events.
+- **PostgreSQL** for service-specific data persistence.
+- **Redis/Valkey** for caching tracking-related queries.
+- **Kafka consumers** for notification-related event processing.
+
+The application is deployed using Render, Neon PostgreSQL, and Aiven managed infrastructure.
 
 ### What this project demonstrates
 
-- Designing and implementing backend microservices with Java and Spring Boot.
-- Building REST endpoints for shipment, warehouse, user, and tracking operations.
-- Centralizing API routing and authorization at an API Gateway.
-- Implementing JWT-based authentication with an HttpOnly cookie.
-- Enforcing role-based access for Customer, Warehouse, Courier, and Admin users.
-- Publishing and consuming Kafka events to coordinate service state.
-- Persisting data in separate PostgreSQL databases per service (`app_users`, `shipment_db`, `tracking_db`, and `warehouse_db`) and using Redis-backed caching for tracking queries.
-- Running the backend infrastructure locally with Docker Compose.
-- Connecting a React frontend to backend APIs through a development proxy.
+- Designing and implementing Java Spring Boot microservices.
+- Developing REST APIs for user, shipment, warehouse, and tracking operations.
+- Implementing centralized API routing through Spring Cloud Gateway.
+- Building JWT-based authentication with an HttpOnly cookie.
+- Implementing role-based workflows for Customer, Warehouse, Courier, and Admin users.
+- Publishing and consuming Kafka events for asynchronous communication.
+- Maintaining separate PostgreSQL databases for individual services.
+- Using Redis/Valkey caching for tracking queries.
+- Implementing Kafka-based notification event consumption.
+- Configuring external infrastructure with secure connection settings.
+- Containerizing backend services with Docker.
+- Deploying services from GitHub to Render.
+- Testing API functionality and role permissions using Postman.
+
+---
 
 ## Screenshots
 
-The screenshots below are intended to show the actual application flow. Add your captured images to `docs/screenshots/` with the filenames shown here. Until you add the files, GitHub will show these as missing-image placeholders.
+The following screenshots demonstrate the actual application interface and backend event processing.
 
-### 1. Authentication — Login and registration
+All images are stored in `docs/screenshots/`.
 
-![ShipTrack login and registration](docs/screenshots/01-login.png)
+### 1. Authentication — Login and Registration
 
-*Users sign in to access role-specific functionality. Customers can register through the application.*
+Users authenticate to access the platform. Customers can register through the application.
 
-### 2. Customer workspace — My shipments
+**Login Page**
 
-![Customer shipments dashboard](docs/screenshots/02-customer-shipments.png)
+![ShipTrack Login](docs/screenshots/login.png)
 
-*Customers see the shipments associated with their account rather than the staff-wide shipment list.*
+**Registration Page**
 
-### 3. Shipment booking
+![ShipTrack Registration](docs/screenshots/registration.png)
 
-![Create shipment](docs/screenshots/03-create-shipment.png)
+### 2. Customer Workspace — My Shipments
 
-*Customers and Admins can create a shipment. The backend creates a tracking number and initializes the shipment status.*
+Customers can view shipments associated with their accounts.
 
-### 4. Shipment details and status history
+**Customer Dashboard**
 
-![Shipment detail](docs/screenshots/04-shipment-details.png)
+![Customer Dashboard](docs/screenshots/customer-dashboard.png)
 
-*Shipment detail view with the tracking number, current state, and shipment progress.*
+**My Shipments**
 
-### 5. Public parcel tracking
+![My Shipments](docs/screenshots/my-shipments.png)
 
-![Public tracking page](docs/screenshots/05-public-tracking.png)
+### 3. Shipment Booking
 
-*Shipment progress can be checked by tracking number without an authenticated session.*
+Creating a shipment generates a tracking number and initializes its status.
 
-### 6. Warehouse inventory
+![Shipment Booking](docs/screenshots/shipment-booking.png)
 
-![Warehouse inventory](docs/screenshots/06-warehouse-inventory.png)
+### 4. Shipment Details and Status History
 
-*Warehouse operations view for parcels handled by the warehouse.*
+Displays the tracking number, sender, recipient, delivery address, current status, and shipment history.
 
-### 7. Warehouse dispatch
+![Shipment Details](docs/screenshots/shipment-details.png)
 
-![Warehouse dispatch](docs/screenshots/07-warehouse-dispatch.png)
+### 5. Public Tracking
 
-*An eligible collected parcel can be dispatched from the warehouse.*
+Allows shipment progress to be checked using a tracking number without signing in.
 
-### 8. Courier operations
+![Public Tracking](docs/screenshots/public-tracking.png)
 
-![Courier shipment status](docs/screenshots/08-courier-status.png)
+### 6. Warehouse Inventory
 
-*Courier users update the delivery stages that are assigned to their role.*
+Displays warehouse-related parcel information.
 
-### 9. Admin workspace
+![Warehouse Inventory](docs/screenshots/warehouse-inventory.png)
 
-![Admin dashboard](docs/screenshots/09-admin-dashboard.png)
+### 7. Warehouse Dispatch
 
-*Admin view of the operational workflow and permitted shipment actions.*
+Allows authorized warehouse users to dispatch eligible collected parcels.
 
-### 10. Tracking records
+![Warehouse Dispatch](docs/screenshots/warehouse-dispatch.png)
 
-![Tracking records](docs/screenshots/10-tracking-records.png)
+### 8. Courier Operations
 
-*Staff can inspect tracking records maintained by the Tracking Service.*
+Courier users update permitted pickup and delivery stages.
 
-**Screenshot tip:** Capture the real running UI at a readable browser size. Use sample data, and hide personal information, passwords, tokens, and browser developer tools before committing screenshots.
+![Courier Operations](docs/screenshots/courier-operations.png)
+
+### 9. Admin Workspace
+
+Provides administrative access to permitted shipment operations.
+
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+
+### 10. Tracking Records
+
+Displays tracking records maintained by the Tracking Service.
+
+![Tracking Records](docs/screenshots/tracking-records.png)
+
+### 11. Notification Service — Kafka Event Logs
+
+The Notification Service consumes shipment and warehouse events from Kafka and prints simulated notification messages in the Render application logs.
+
+![Notification Service Kafka Logs](docs/screenshots/notification-service-logs.png)
+
+> Screenshot guidance: Use real screenshots from the deployed application and Render logs. Hide passwords, authentication tokens, private addresses, email addresses, and other sensitive information before committing images.
+
+---
 
 ## Business Workflow
 
-The main shipment lifecycle is:
+The primary shipment lifecycle is:
 
 ```text
 CUSTOMER / ADMIN
-      |
-      | Create shipment
-      v
-   CREATED
-      |
-      | Courier / Admin
-      v
-PICKUP_SCHEDULED
-      |
-      | Courier / Admin
-      v
-  COLLECTED
-      |
-      | Warehouse / Admin dispatch
-      |       |
-      |       +---- publish Kafka event
-      |                    |
-      |                    v
-      |             Shipment Service
-      |             consumes event
-      v                    |
-  IN_TRANSIT <--------------+
-      |
-      | Courier / Admin
-      v
-OUT_FOR_DELIVERY
-      |
-      | Courier / Admin
-      v
-  DELIVERED
+       |
+       | Create shipment
+       v
+    CREATED
+       |
+       | Courier / Admin
+       v
+ PICKUP_SCHEDULED
+       |
+       | Courier / Admin
+       v
+   COLLECTED
+       |
+       | Warehouse / Admin dispatch
+       v
+  WAREHOUSE DISPATCH
+       |
+       | Publish Kafka event
+       v
+   IN_TRANSIT
+       |
+       | Courier / Admin
+       v
+ OUT_FOR_DELIVERY
+       |
+       | Courier / Admin
+       v
+   DELIVERED
 ```
 
-### Workflow rules implemented
+### Workflow rules
 
 1. A newly created shipment starts with `CREATED`.
-2. A Courier or Admin updates the pickup and delivery stages through the shipment status API.
-3. A parcel must be `COLLECTED` before Warehouse or Admin can dispatch it.
-4. The Warehouse Service records the dispatch and publishes a message to Kafka.
-5. The Shipment Service consumes the dispatch event and changes the shipment to `IN_TRANSIT`.
-6. `IN_TRANSIT` is intentionally not accepted as a manual status update; it is driven by the warehouse dispatch event.
-7. The Tracking Service consumes shipment events and stores tracking records for operational visibility.
+2. Courier or Admin users update permitted pickup and delivery stages.
+3. A shipment must reach `COLLECTED` before Warehouse or Admin can dispatch it.
+4. The Warehouse Service validates the dispatch operation and publishes a Kafka event.
+5. The Shipment Service consumes the dispatch event and updates the shipment to `IN_TRANSIT`.
+6. `IN_TRANSIT` is event-driven rather than a manually accepted status update.
+7. The Tracking Service consumes shipment events and maintains tracking records.
+8. The Notification Service consumes shipment and warehouse events from Kafka.
+9. Notification events are currently processed through application logs. Actual SMS/email delivery is not yet implemented.
 
-This workflow makes the warehouse-to-shipment interaction asynchronous: the dispatch operation publishes an event instead of directly invoking the Shipment Service to change its state.
+This design separates synchronous business operations from asynchronous event processing.
+
+---
 
 ## System Architecture
 
 ```mermaid
 flowchart TB
-    FE["React 19 + Vite Frontend"]
+    FE["React Frontend"]
+    NGINX["Nginx Reverse Proxy"]
     GW["Spring Cloud API Gateway"]
-    EU["Eureka Discovery Server"]
+    EU["Netflix Eureka Server"]
 
     US["User Service"]
     SS["Shipment Service"]
@@ -172,103 +233,173 @@ flowchart TB
     TS["Tracking Service"]
     NS["Notification Service"]
 
-    PG[("PostgreSQL")]
-    RD[("Redis Cache")]
-    KF[["Apache Kafka"]]
+    UDB[("Neon app_users")]
+    SDB[("Neon shipment_db")]
+    WDB[("Neon warehouse_db")]
+    TDB[("Neon tracking_db")]
 
-    FE -->|"HTTP / API requests"| GW
-    GW --> US
-    GW --> SS
-    GW --> WS
-    GW --> TS
+    KF[["Aiven Apache Kafka"]]
+    RD[("Aiven Valkey / Redis")]
 
-    EU -. "service discovery" .- GW
-    EU -. "registration" .- US
-    EU -. "registration" .- SS
-    EU -. "registration" .- WS
-    EU -. "registration" .- TS
-    EU -. "registration" .- NS
+    FE --> NGINX
+    NGINX -->|"HTTPS /api"| GW
 
-    US <--> UDB[(app_users)]
-    SS <--> SDB[(shipment_db)]
-    WS <--> WDB[(warehouse_db)]
-    TS <--> TDB[(tracking_db)]
+    GW -->|"Public HTTPS route"| US
+    GW -->|"Public HTTPS route"| SS
+    GW -->|"Public HTTPS route"| WS
+    GW -->|"Public HTTPS route"| TS
+
+    EU -.->|"Service registration"| US
+    EU -.->|"Service registration"| SS
+    EU -.->|"Service registration"| WS
+    EU -.->|"Service registration"| TS
+    EU -.->|"Service registration"| NS
+    EU -.->|"Service registration"| GW
+
+    US --> UDB
+    SS --> SDB
+    WS --> WDB
+    TS --> TDB
 
     WS -->|"warehouse-events"| KF
-    KF -->|"dispatch event"| SS
-    SS -->|"shipment events"| KF
+    KF -->|"Dispatch event"| SS
+
+    SS -->|"Shipment events"| KF
     KF --> TS
     KF --> NS
 
     TS --> RD
+
+    subgraph Cloud["Cloud Deployment"]
+        FE
+        NGINX
+        GW
+        EU
+        US
+        SS
+        WS
+        TS
+        NS
+    end
 ```
 
-### Database ownership
+### Microservice database ownership
 
-The application uses one PostgreSQL server/container, with a separate logical database for each data-owning service:
+Each data-owning service manages its own PostgreSQL database.
 
-| Service | PostgreSQL database |
-|---|---|
-| User Service | `app_users` |
-| Shipment Service | `shipment_db` |
-| Tracking Service | `tracking_db` |
-| Warehouse Service | `warehouse_db` |
+| Service | Database | Hosting |
+|---|---|---|
+| User Service | `app_users` | Neon PostgreSQL |
+| Shipment Service | `shipment_db` | Neon PostgreSQL |
+| Warehouse Service | `warehouse_db` | Neon PostgreSQL |
+| Tracking Service | `tracking_db` | Neon PostgreSQL |
 
-The `postgres` database visible in the PostgreSQL administration view is the default maintenance database; it is not listed as one of ShipTrack's service-owned application databases.
+These are separate logical databases, even though they are hosted by the same managed database provider.
 
-This separation supports service-level data ownership: each microservice connects to and manages its own database instead of sharing one application schema with the other services. The databases may still reside on the same PostgreSQL server/container; separate databases do not mean separate PostgreSQL server instances.
+### Service discovery and API routing
 
-### Service responsibilities
+Netflix Eureka is used for service registration and discovery.
+
+During cloud deployment, the API Gateway uses configured public HTTPS URLs for backend service routes. This avoids relying on private service-to-service networking between the Render Free services.
+
+The local development configuration retains load-balanced service routing through Eureka.
+
+---
+
+## Microservices and Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| **API Gateway** | Entry point for frontend API calls, routing, JWT validation, and role-based authorization |
-| **Eureka Server** | Service registration and discovery |
-| **User Service** | User registration and user/credential operations |
-| **Shipment Service** | Shipment creation, shipment lookup, status transitions, and public tracking response |
-| **Warehouse Service** | Warehouse inventory and dispatch validation |
-| **Tracking Service** | Consumes shipment events and provides tracking records |
-| **Notification Service** | Notification-related event consumer/service |
-| **PostgreSQL** | One PostgreSQL server/container hosting separate service databases: `app_users`, `shipment_db`, `tracking_db`, and `warehouse_db` |
-| **Redis** | Cache used by the Tracking Service for tracking-list queries |
-| **Apache Kafka** | Asynchronous event communication between services |
+| API Gateway | Frontend entry point, API routing, JWT validation, and role-based authorization |
+| Eureka Server | Service registration and discovery |
+| User Service | User registration, user information, and credential operations |
+| Shipment Service | Shipment creation, shipment lookup, status transitions, and shipment tracking response |
+| Warehouse Service | Warehouse inventory and dispatch validation |
+| Tracking Service | Consumes shipment events and maintains tracking records |
+| Notification Service | Consumes `shipment-events` and `warehouse-events` from Kafka and logs simulated notification alerts |
+| PostgreSQL | Persistent service-specific application data |
+| Redis / Valkey | Tracking query caching |
+| Apache Kafka | Asynchronous communication between services |
+
+---
 
 ## Key Engineering Decisions
 
-### 1. API Gateway as the security boundary
+### 1. API Gateway
 
-The frontend calls the API Gateway rather than addressing each microservice directly. The gateway validates the JWT cookie, applies endpoint/method role rules, and forwards trusted identity headers to downstream services. The services use that identity for user-specific operations, such as limiting a customer to shipments they created.
+The frontend sends API requests through the Spring Cloud API Gateway.
 
-### 2. Synchronous REST and asynchronous events
+The gateway handles routing, JWT validation, and role-based endpoint access. Authentication uses an HttpOnly cookie so the frontend does not need to store the JWT in browser local storage.
 
-REST is used when a caller needs an immediate response, such as creating a shipment, viewing details, or dispatching a parcel. Kafka is used to propagate shipment/dispatch events to other services without coupling the dispatch request to every downstream operation.
+### 2. Separate databases per service
 
-### 3. Role-based authorization
+Each data-owning microservice uses its own PostgreSQL database.
 
-Authorization is enforced at the gateway, not just by hiding buttons in the frontend. The frontend mirrors permissions to provide a role-appropriate user experience; the gateway remains the backend enforcement point.
+This keeps service data ownership separate and reduces direct database coupling between services.
 
-### 4. Dispatch as a business transition
+### 3. Synchronous REST and asynchronous Kafka
 
-Warehouse dispatch is allowed only when the parcel has reached `COLLECTED`. The Warehouse Service prevents repeated dispatch and publishes an event keyed by tracking number. The Shipment Service uses that event to transition the parcel to `IN_TRANSIT`.
+REST is used for operations that require an immediate response, such as creating a shipment or retrieving shipment details.
+
+Kafka is used to distribute shipment and warehouse events without requiring every downstream service to be called synchronously.
+
+### 4. Event-driven warehouse dispatch
+
+Warehouse dispatch is a business transition, not just an ordinary status update.
+
+The Warehouse Service validates dispatch eligibility and publishes an event. The Shipment Service consumes the event and changes the shipment state to `IN_TRANSIT`.
 
 ### 5. Tracking cache
 
-The Tracking Service uses Spring caching (`@Cacheable`) with Redis for tracking-list reads. Its event consumer evicts the tracking cache when a shipment event changes tracking data, helping prevent stale cached results.
+The Tracking Service uses Spring caching with Redis/Valkey for tracking-related reads.
+
+Cache invalidation is associated with shipment event processing to help prevent stale tracking information.
+
+### 6. Kafka-based notification processing
+
+The Notification Service contains Kafka consumers that subscribe to two topics:
+
+- `shipment-events`
+- `warehouse-events`
+
+When a shipment event is received, the service prints a notification alert containing the received event information.
+
+When a warehouse event is received, it prints a dispatch alert.
+
+This demonstrates asynchronous notification event processing without coupling the notification consumer directly to shipment or warehouse REST requests.
+
+**Current limitation:** The service currently simulates SMS/email delivery through application logs. Actual delivery through an external email or SMS provider is planned as a future enhancement.
+
+### 7. Cloud deployment and configuration
+
+Application configuration is separated between local and Render deployment profiles.
+
+Environment variables are used for database credentials, Kafka connection settings, Redis/Valkey connection details, JWT secrets, and service discovery configuration.
+
+Sensitive credentials are not committed to GitHub.
+
+---
 
 ## Roles and Access Control
 
+ShipTrack supports four application roles.
+
 | Capability | Customer | Warehouse | Courier | Admin |
-|---|:---:|:---:|:---:|:---:|
-| Register as a customer | ✓ | — | — | — |
-| Create a shipment | ✓ | — | — | ✓ |
-| View own shipments | ✓ | — | — | — |
-| View any shipment | Own only | ✓ | ✓ | ✓ |
+|---|---|---|---|---|
+| Register as customer | ✓ | — | — | — |
+| Create shipment | ✓ | — | — | ✓ |
+| View own shipments | Own only | — | — | — |
+| View permitted shipment information | Own only | ✓ | ✓ | ✓ |
 | View all shipments | — | ✓ | ✓ | ✓ |
 | View tracking records | — | ✓ | ✓ | ✓ |
 | View warehouse inventory | — | ✓ | ✓ | ✓ |
 | Update pickup/delivery status | — | — | ✓ | ✓ |
-| Dispatch a collected parcel | — | ✓ | — | ✓ |
+| Dispatch collected parcel | — | ✓ | — | ✓ |
 | Public tracking without login | ✓ | ✓ | ✓ | ✓ |
+
+The frontend provides role-appropriate screens and actions. Backend authorization is handled through the gateway's security configuration.
+
+---
 
 ## Technology Stack
 
@@ -276,16 +407,120 @@ The Tracking Service uses Spring caching (`@Cacheable`) with Redis for tracking-
 |---|---|
 | Frontend | React 19, Vite 6, JavaScript, CSS |
 | Backend | Java, Spring Boot |
-| API and service routing | Spring Cloud Gateway |
+| API routing | Spring Cloud Gateway |
 | Service discovery | Netflix Eureka |
-| Data access | Spring Data JPA, Hibernate |
-| Authentication | JWT, HttpOnly cookie, Spring Security password encoding |
-| Messaging | Apache Kafka, Zookeeper |
-| Database | PostgreSQL (separate database per service) |
-| Caching | Redis, Spring Cache |
-| Containers | Docker, Docker Compose |
-| Build | Maven (backend), npm (frontend) |
-| Version control | Git |
+| Security | Spring Security, JWT, HttpOnly cookie |
+| Persistence | Spring Data JPA, Hibernate |
+| Database | Neon PostgreSQL |
+| Messaging | Apache Kafka |
+| Message security | SASL/SCRAM, SSL/TLS |
+| Caching | Redis / Aiven Valkey |
+| Notification processing | Spring Kafka consumers |
+| Containerization | Docker, Docker Compose |
+| Backend build | Maven |
+| Frontend build | npm |
+| Cloud application hosting | Render |
+| Version control | Git, GitHub |
+| API testing | Postman |
+
+---
+
+## Cloud Deployment
+
+ShipTrack is deployed using a combination of application hosting and managed infrastructure.
+
+### Deployment architecture
+
+| Platform | Purpose |
+|---|---|
+| GitHub | Source code repository |
+| Render | Frontend and Spring Boot microservice hosting |
+| Neon | Managed PostgreSQL databases |
+| Aiven Kafka | Event-driven communication |
+| Aiven Valkey | Redis-compatible caching |
+
+### 1. GitHub repository
+
+The project source code is maintained in GitHub:
+
+[https://github.com/KhushiJat/ShipTrack](https://github.com/KhushiJat/ShipTrack)
+
+Changes are committed and pushed to the `main` branch.
+
+Render uses the GitHub repository and service build configuration to deploy application changes.
+
+### 2. Render deployment
+
+The frontend and backend services are deployed separately on Render.
+
+The backend services use their respective Dockerfiles for containerized builds.
+
+The API Gateway connects to backend services using their configured public Render HTTPS URLs in the Render profile.
+
+### 3. Neon PostgreSQL
+
+Four separate databases are used:
+
+- `app_users`
+- `shipment_db`
+- `tracking_db`
+- `warehouse_db`
+
+Database connection details are provided through Render environment variables.
+
+### 4. Aiven Kafka
+
+Aiven Kafka provides asynchronous event communication.
+
+The application uses secure Kafka connection settings, including SASL/SCRAM authentication and SSL/TLS.
+
+Shipment and warehouse events are used to coordinate service operations.
+
+The Notification Service consumes events from both `shipment-events` and `warehouse-events`.
+
+### 5. Aiven Valkey
+
+Aiven Valkey provides Redis-compatible caching.
+
+The connection uses the configured public hostname, port, password, and TLS settings.
+
+**Operational note:** The Valkey service must be running for features that depend on Redis caching. During deployment testing, a powered-off Valkey instance caused a tracking request to return HTTP 500 with an `Unable to connect to Redis` error. Powering the service back on restored tracking functionality.
+
+### 6. Notification Service deployment
+
+The Notification Service is independently deployed on Render.
+
+It connects to Aiven Kafka using environment-based configuration and consumes the shipment and warehouse event topics.
+
+Its Render logs demonstrate successful Kafka consumer subscriptions, partition assignments, and received event messages.
+
+The service currently logs simulated notification alerts; actual email and SMS delivery is not configured.
+
+### 7. Environment variables
+
+The deployment uses environment variables rather than hardcoded production credentials.
+
+Examples of configuration variable names include:
+
+```text
+SPRING_PROFILES_ACTIVE
+SPRING_DATASOURCE_URL
+SPRING_DATASOURCE_USERNAME
+SPRING_DATASOURCE_PASSWORD
+
+EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+JWT_SECRET
+USER_SERVICE_URL
+
+KAFKA_BOOTSTRAP_SERVERS
+REDIS_HOST
+REDIS_PORT
+REDIS_PASSWORD
+```
+
+Actual values must be configured privately in the relevant hosting dashboards. Never commit passwords, tokens, private keys, or production connection strings to the repository.
+
+---
 
 ## Run Locally
 
@@ -294,24 +529,25 @@ The Tracking Service uses Spring caching (`@Cacheable`) with Redis for tracking-
 - Git
 - Docker Desktop or Docker Engine with Docker Compose
 - Node.js and npm
-- Java and Maven if you want to run backend services outside Docker
+- Java 17
+- Maven (or the included Maven Wrapper)
 
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd <YOUR_REPOSITORY_FOLDER>
+git clone https://github.com/KhushiJat/ShipTrack.git
+cd ShipTrack
 ```
 
 ### 2. Start backend infrastructure and services
 
-Open a terminal in the backend directory containing `docker-compose.yml`:
+Navigate to the backend directory containing `docker-compose.yml`:
 
 ```bash
-cd ShipTrack
+cd backend
 ```
 
-Review the Compose file and service configuration before starting. Replace development credentials with your own local environment values. Do not commit passwords, JWT secrets, or `.env` files.
+Review the Docker Compose file and service configuration. Configure local database, Kafka, Redis, and JWT values as required.
 
 Start the backend:
 
@@ -319,7 +555,7 @@ Start the backend:
 docker compose up --build -d
 ```
 
-Check service status:
+Check running containers:
 
 ```bash
 docker compose ps
@@ -337,14 +573,14 @@ Stop the containers:
 docker compose down
 ```
 
-The supplied Compose configuration includes PostgreSQL, Zookeeper, Kafka, Redis, Eureka, API Gateway, and the application microservices.
+The local Compose configuration provides the infrastructure and services defined in the repository's Docker Compose file.
 
 ### 3. Start the frontend
 
 Open another terminal:
 
 ```bash
-cd shiptrack-frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -355,20 +591,7 @@ Open the Vite development URL:
 http://localhost:5173
 ```
 
-The Vite configuration proxies `/api/*` requests to the API Gateway at `http://localhost:8080`, removing the `/api` prefix. This keeps the frontend and gateway on one browser origin for the HttpOnly authentication cookie.
-
-To use a different gateway address:
-
-**macOS / Linux**
-```bash
-GATEWAY_URL=http://localhost:8080 npm run dev
-```
-
-**Windows PowerShell**
-```powershell
-$env:GATEWAY_URL="http://localhost:8080"
-npm run dev
-```
+The Vite development proxy forwards `/api/` requests to the local API Gateway.
 
 ### 4. Build the frontend
 
@@ -382,106 +605,184 @@ Run the production preview:
 npm run preview
 ```
 
-The frontend also contains a Dockerfile and Nginx configuration. The supplied backend Compose file does not include the frontend container by default; the Vite commands above run the frontend separately during local development.
+The frontend also contains a Dockerfile and Nginx configuration for containerized deployment.
 
-## Demo Accounts
-
-The backend includes development seed accounts for the four roles. Check `DataSeeder` in the backend source for the current local usernames and passwords.
-
-These accounts are for local demonstration only. Change or disable seeded credentials before deployment. Customer registration creates a Customer account; staff roles are provisioned by the backend seed/configuration.
+---
 
 ## API Overview
 
-All frontend API calls are sent through the API Gateway:
+The frontend sends API requests through the API Gateway.
+
+### Local API Gateway
 
 ```text
 http://localhost:8080
 ```
 
-The frontend uses the Vite `/api` proxy during development.
-
 ### Authentication
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `POST` | `/auth/login` | Authenticate and set the JWT cookie |
-| `POST` | `/auth/register` | Register a customer account |
-| `GET` | `/auth/me` | Get the current signed-in user |
-| `POST` | `/auth/logout` | Clear the authentication cookie |
+| POST | `/auth/login` | Authenticate and set JWT cookie |
+| POST | `/auth/register` | Register a customer |
+| GET | `/auth/me` | Retrieve current signed-in user |
+| POST | `/auth/logout` | Clear authentication cookie |
 
 ### Shipment Service
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `POST` | `/shipment-service/api/v1/shipments` | Create a shipment |
-| `GET` | `/shipment-service/api/v1/shipments/mine?page=0&size=20` | List the current customer's shipments |
-| `GET` | `/shipment-service/api/v1/shipments?page=0&size=20` | List all shipments for staff |
-| `GET` | `/shipment-service/api/v1/shipments/{trackingNumber}` | Get shipment details |
-| `PUT` | `/shipment-service/api/v1/shipments/{trackingNumber}/status?status=COLLECTED` | Update an allowed shipment status |
-| `GET` | `/shipment-service/api/v1/public/track/{trackingNumber}` | Public tracking without login |
+| POST | `/shipment-service/api/v1/shipments` | Create a shipment |
+| GET | `/shipment-service/api/v1/shipments/mine?page=0&size=20` | View current customer's shipments |
+| GET | `/shipment-service/api/v1/shipments?page=0&size=20` | View staff shipment list |
+| GET | `/shipment-service/api/v1/shipments/{trackingNumber}` | Retrieve shipment details |
+| PUT | `/shipment-service/api/v1/shipments/{trackingNumber}/status?status=COLLECTED` | Update an allowed shipment status |
+| GET | `/shipment-service/api/v1/public/track/{trackingNumber}` | Public tracking |
 
-### Warehouse and Tracking Services
+### Warehouse Service
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/warehouse-service/warehouse/inventory` | View warehouse inventory |
-| `POST` | `/warehouse-service/warehouse/dispatch/{trackingNumber}` | Dispatch a collected parcel |
-| `GET` | `/tracking-service/tracking/all` | View tracking records |
+| GET | `/warehouse-service/warehouse/inventory` | View warehouse inventory |
+| POST | `/warehouse-service/warehouse/dispatch/{trackingNumber}` | Dispatch a collected shipment |
 
-Protected endpoints require a valid JWT cookie and an authorized role. Public tracking is available without login.
+### Tracking Service
 
-## Testing
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/tracking-service/tracking/all` | Retrieve tracking records |
 
-### Frontend unit tests
+The Notification Service currently works as an event consumer and does not expose a customer-facing email/SMS sending endpoint.
 
-The frontend uses Node's built-in test runner for its domain and permission logic:
+Protected endpoints require valid authentication and the appropriate role. Public tracking is designed to work without signing in.
 
-```bash
-cd shiptrack-frontend
-npm test
+---
+
+## Testing and Verification
+
+The application was tested using Postman, the deployed frontend, and Render application logs.
+
+### 1. Authentication testing
+
+- Registered a customer account.
+- Tested customer login.
+- Verified the authenticated user through the `/auth/me` endpoint.
+- Tested the authenticated frontend session.
+
+### 2. Shipment testing
+
+- Created a shipment.
+- Verified the generated tracking number.
+- Retrieved the customer's shipments.
+- Retrieved shipment details using the tracking number.
+
+### 3. Warehouse testing
+
+- Verified warehouse inventory access.
+- Tested the dispatch workflow for eligible collected shipments.
+
+### 4. Tracking testing
+
+- Retrieved tracking information using a tracking number.
+- Verified tracking details and status history through the frontend.
+- Tested public tracking functionality.
+
+### 5. Infrastructure and integration testing
+
+- Verified service registration in Eureka.
+- Verified backend service health endpoints.
+- Verified Kafka consumer connectivity and event subscriptions.
+- Verified the Redis/Valkey connection.
+- Tested the frontend through the deployed API Gateway.
+
+### 6. Notification Service testing
+
+The Notification Service was tested using actual shipment and warehouse events generated during the application workflow.
+
+Verified behavior includes:
+
+- Successful subscription to the `shipment-events` topic.
+- Successful subscription to the `warehouse-events` topic.
+- Kafka consumer group partition assignments.
+- Receipt of shipment creation and shipment status update events.
+- Receipt of warehouse dispatch events.
+- Notification alert messages printed in Render application logs.
+
+**Shipment event log example:**
+
+```text
+==========================================
+[NOTIFICATION SERVICE] Alert Triggered!
+Received Shipment Event: ...
+Sending SMS / Email notification to customer...
+==========================================
 ```
 
-### Frontend production build
+**Warehouse event log example:**
 
-```bash
-npm run build
+```text
+==========================================
+[NOTIFICATION SERVICE] Dispatch Alert!
+Received Warehouse Event: ...
+Sending dispatch update to customer...
+==========================================
 ```
 
-### Backend tests
+These log messages demonstrate successful event consumption and simulated notification processing.
 
-Run Maven tests from an individual service directory, for example:
+**Important:** The service does not currently send actual emails or SMS messages. The sending messages shown above are log output, not proof of external message delivery.
 
-```bash
-cd ShipTrack/shipment-service
-mvn test
-```
+### Example successful HTTP responses
 
-Repeat for the other backend services.
+| Status | Meaning |
+|---|---|
+| 200 OK | Successful retrieval or operation |
+| 201 Created | Resource successfully created |
 
-### API and role testing
+Other expected responses depend on the endpoint and business rules, including `400`, `401`, `403`, `404`, and `409`.
 
-Use Postman to verify both successful and forbidden requests:
+### Postman workflow
 
-1. Login and retain the `jwt` cookie.
-2. Create a shipment as Customer or Admin.
-3. Verify that the Customer can view their own shipment but not another customer's shipment.
-4. Verify that staff roles can access staff shipment and tracking operations.
-5. Move the shipment to `COLLECTED`.
-6. Dispatch it as Warehouse or Admin.
-7. Verify that the dispatch event changes the shipment to `IN_TRANSIT`.
-8. Complete the remaining delivery statuses as Courier or Admin.
-9. Verify that public tracking works without an authenticated session.
+A typical end-to-end verification sequence:
 
-Typical responses include `200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, and `409 Conflict`, depending on the endpoint and business rule.
+1. Register a customer.
+2. Log in and retain the authentication cookie.
+3. Create a shipment.
+4. Retrieve the customer's shipments.
+5. Retrieve shipment details using its tracking number.
+6. Update the shipment to `COLLECTED` as an authorized Courier or Admin.
+7. Dispatch the shipment as Warehouse or Admin.
+8. Verify the Kafka-driven transition to `IN_TRANSIT`.
+9. Complete the remaining delivery stages.
+10. Verify tracking information and public tracking.
+11. Check Notification Service logs for the corresponding shipment and warehouse events.
+
+---
 
 ## Project Structure
 
 ```text
 ShipTrack/
+│
 ├── README.md
+│
 ├── docs/
 │   └── screenshots/
-├── ShipTrack/                       # Backend
+│       ├── login.png
+│       ├── registration.png
+│       ├── customer-dashboard.png
+│       ├── my-shipments.png
+│       ├── shipment-booking.png
+│       ├── shipment-details.png
+│       ├── public-tracking.png
+│       ├── warehouse-inventory.png
+│       ├── warehouse-dispatch.png
+│       ├── courier-operations.png
+│       ├── admin-dashboard.png
+│       ├── tracking-records.png
+│       └── notification-service-logs.png
+│
+├── backend/
 │   ├── api-gateway/
 │   ├── eureka-server/
 │   ├── user-service/
@@ -490,43 +791,56 @@ ShipTrack/
 │   ├── tracking-service/
 │   ├── notification-service/
 │   └── docker-compose.yml
-└── shiptrack-frontend/
+│
+└── frontend/
     ├── src/
-    │   ├── api.js
-    │   ├── App.jsx
-    │   ├── domain.js
-    │   ├── domain.test.js
-    │   ├── components/
-    │   └── pages/
     ├── package.json
     ├── vite.config.js
     ├── Dockerfile
     └── nginx.conf
 ```
 
-## Engineering Scope and Next Steps
+---
 
-This project currently demonstrates microservices, REST APIs, Kafka-based asynchronous communication, JWT authentication, role-based authorization, Redis caching, PostgreSQL persistence with service-specific databases, and Docker Compose-based local orchestration.
+## Engineering Scope and Future Improvements
 
-Potential next steps to strengthen production readiness:
+ShipTrack currently demonstrates:
 
-- Add automated integration tests across service boundaries and Kafka event flows.
-- Add observability with structured logs, metrics, health dashboards, and distributed tracing.
-- Add CI/CD automation for repeatable builds and deployments.
-- Add deployment manifests and orchestration with Kubernetes.
-- Review retry, dead-letter handling, idempotency, and event schema/versioning for production messaging.
-- Add load tests and measure API latency and cache effectiveness.
-- Externalize all secrets and harden production cookie, HTTPS, CORS, and CSRF configuration.
+- Independently deployable backend microservices.
+- REST API development and integration.
+- JWT authentication and role-based authorization.
+- Event-driven communication with Kafka.
+- Service-specific PostgreSQL databases.
+- Redis-compatible caching.
+- Eureka service registration.
+- Kafka-based notification event consumption.
+- Docker-based containerization.
+- Cloud deployment with Render, Neon, and Aiven.
+- End-to-end API testing using Postman.
 
-These are improvement areas, not features claimed as already implemented.
+Potential improvements for further production readiness:
 
-## Author
+- Implement actual email notifications using an email provider such as Brevo.
+- Implement SMS notifications using an SMS gateway.
+- Add notification delivery tracking and retry handling.
+- Add automated integration tests across service boundaries.
+- Add distributed tracing and centralized structured logging.
+- Introduce CI/CD pipelines for repeatable deployments.
+- Improve Kafka retry, dead-letter queue, and idempotency handling.
+- Add API rate limiting and stronger service-to-service security.
+- Add load testing and cache-performance measurements.
+- Improve monitoring and alerting for external infrastructure.
+- Evaluate Kubernetes orchestration for larger-scale deployments.
 
-**Your Name**
-
-- GitHub: [YOUR_GITHUB_USERNAME](https://github.com/YOUR_GITHUB_USERNAME)
-- Project: ShipTrack — Shipment Tracking & Logistics Platform
+These are future improvement areas, not features claimed as already implemented.
 
 ---
 
-Thank you for taking the time to review this project.
+## Author
+
+**Khushi Jat**
+
+- GitHub: [https://github.com/KhushiJat](https://github.com/KhushiJat)
+- Project: [ShipTrack — Shipment Tracking & Logistics Platform](https://github.com/KhushiJat/ShipTrack)
+
+Thank you for taking the time to explore ShipTrack!

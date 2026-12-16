@@ -171,7 +171,7 @@ public class AuthController {
 
         return ResponseCookie.from("jwt", value)
                 .httpOnly(true)
-                .secure(false)
+                .secure(true)
                 .path("/")
                 .sameSite("Lax")
                 .maxAge(maxAgeSeconds)
