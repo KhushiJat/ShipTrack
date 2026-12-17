@@ -32,6 +32,10 @@ public class AuthController {
     @Value("${USER_SERVICE_URL}")
     private String userServiceUrl;
 
+    // Internal secret shared with protected backend services
+    @Value("${internal.secret}")
+    private String internalSecret;
+
     // Login
     @PostMapping("/login")
     public Mono<ResponseEntity<Map<String, String>>> login(
@@ -48,6 +52,7 @@ public class AuthController {
         return webClientBuilder.build()
                 .post()
                 .uri(userServiceUrl + "/users/verify")
+                .header("X-Internal-Secret", internalSecret)
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(credentials)
                 .retrieve()
@@ -96,6 +101,7 @@ public class AuthController {
         return webClientBuilder.build()
                 .post()
                 .uri(userServiceUrl + "/users/register")
+                .header("X-Internal-Secret", internalSecret)
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
                 .exchangeToMono(res -> res
