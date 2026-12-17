@@ -21,11 +21,12 @@ public class InternalSecretFilter extends OncePerRequestFilter {
 
     private static final String SECRET_HEADER = "X-Internal-Secret";
 
-    @Value("${internal.secret}")
+    @Value("${internal.secret:}")
     private String internalSecret;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+
         String path = request.getRequestURI();
 
         // Keep public shipment tracking accessible.
@@ -47,7 +48,11 @@ public class InternalSecretFilter extends OncePerRequestFilter {
 
         String suppliedSecret = request.getHeader(SECRET_HEADER);
 
-        if (suppliedSecret == null || internalSecret == null
+        // Reject requests if the internal secret is missing or blank.
+        if (internalSecret == null
+                || internalSecret.isBlank()
+                || suppliedSecret == null
+                || suppliedSecret.isBlank()
                 || !MessageDigest.isEqual(
                         suppliedSecret.getBytes(StandardCharsets.UTF_8),
                         internalSecret.getBytes(StandardCharsets.UTF_8))) {
