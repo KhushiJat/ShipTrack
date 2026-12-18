@@ -389,29 +389,7 @@ Backend automated tests are currently only Spring context-load tests; unit and i
 
 ---
 
-## Challenges and lessons
-
-1. **Stale data after updates.** Cached lists showed old statuses after a parcel changed. I now evict the cache from the Kafka consumers whenever an event changes a record, instead of waiting for expiry.
-2. **Raw event JSON in a database column.** An early consumer saved the whole Kafka message as the tracking number and created a new row per event. It now parses the message and updates the existing row.
-3. **A role check that silently did nothing.** After adding role rules, a customer could still change a status, because the gateway had already stripped the service prefix before my rule ran. I made the filter run first, made the patterns tolerant of the prefix, and added Postman role tests so this fails loudly.
-4. **Public service URLs bypass the gateway.** On Render's free tier every service is reachable directly, which would skip the role rules. I added a shared internal secret that every service verifies.
-5. **Two topics, no ordering between them.** A warehouse listener could overwrite a newer tracking status, so the tracking status now follows shipment events only.
-6. **Noisy benchmarks.** The first cache test looked impressive and the second showed nothing. I repeated the runs and report the combined number and its limits.
-
----
-
-## Known limitations
-
-- **Notifications are simulated.** The service logs "sending SMS / email" messages; no real email or SMS provider is connected yet.
-- **Free-tier hosting:** services sleep when idle, so the first request after a pause is slow.
-- **The public tracking route and health checks are open on each service URL by design** (read-only, no personal data); everything else requires the gateway's secret.
-- **Eureka is publicly reachable** in the cloud setup and is not password protected.
-- **Backend automated tests** are limited to context-load tests; behaviour is verified through the Postman suite.
-- **Kafka reliability features** such as a transactional outbox, retries and a dead-letter topic are not implemented.
-
----
-
-Potential improvements for further production readiness:
+## Future Feature Adding
 
 - Implement actual email notifications using an email provider such as Brevo.
 - Implement SMS notifications using an SMS gateway.
