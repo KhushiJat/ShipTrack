@@ -1,4 +1,3 @@
-
 package com.api_gateway.security;
 
 import io.jsonwebtoken.Claims;

@@ -7,9 +7,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-/**
- * Called by the API gateway only (it is NOT exposed as a public route).
- */
 @RestController
 @RequestMapping("/users")
 public class UserController {
